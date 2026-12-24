@@ -1,0 +1,70 @@
+services:
+  # Base de données MySQL
+  db:
+    image: mysql:9.7
+    container_name: budget_db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?à définir dans .env}
+      MYSQL_DATABASE: budget_app
+      MYSQL_USER: budget_user
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?à définir dans .env}
+    volumes:
+      - db_data_97:/var/lib/mysql
+      # Exécuté uniquement quand la base est vide (premier démarrage)
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      # Par le réseau : ne répond pas tant que l'initialisation n'est pas finie
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 120s
+
+  # Backend PHP
+  php:
+    build: ./php
+    container_name: budget_api
+    restart: always
+    volumes:
+      - ./api:/var/www/html
+    environment:
+      DB_PASSWORD: ${MYSQL_PASSWORD:?à définir dans .env}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Serveur Web Nginx
+  nginx:
+    image: nginx:alpine
+    container_name: budget_nginx
+    restart: always
+    ports:
+      - "127.0.0.1:8000:80"
+    volumes:
+      - ./api:/var/www/html
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - php
+
+  # Frontend Node (pour Vue.js / Vite)
+  node:
+    image: node:26-alpine
+    container_name: budget_client
+    working_dir: /app
+    volumes:
+      - ./client:/app
+      # Dépendances Linux à part, sans toucher à celles de la machine
+      - client_node_modules:/app/node_modules
+    # npm ci seulement au premier lancement ou si package-lock.json a changé
+    command: sh -c "[ package-lock.json -ot node_modules/.package-lock.json ] || npm ci && exec npm run dev -- --host"
+    init: true
+    environment:
+      # Détection des fichiers modifiés depuis Windows (voir vite.config.js)
+      VITE_USE_POLLING: "true"
+    ports:
+      - "127.0.0.1:5173:5173"
+
+volumes:
+  db_data_97:
+  client_node_modules:

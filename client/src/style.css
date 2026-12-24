@@ -1,0 +1,24 @@
+/* IBM Plex Sans servie par l'application, sans appel à un site externe */
+@import "@fontsource/ibm-plex-sans/latin-400.css";
+@import "@fontsource/ibm-plex-sans/latin-500.css";
+@import "@fontsource/ibm-plex-sans/latin-600.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Les couleurs sont définies dans tailwind.config.js */
+:root {
+  /* Thème sombre aussi pour les icônes et menus natifs (calendrier, listes) */
+  color-scheme: dark;
+}
+
+body {
+  /* Chiffres de même largeur : les montants s'alignent */
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid #9cc0e0;
+  outline-offset: 2px;
+}

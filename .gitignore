@@ -1,0 +1,9 @@
+.env
+node_modules/
+dist/
+
+# Autres fichiers locaux à ne pas publier
+.env.*
+!.env.example
+sauvegarde*.sql
+*.log
